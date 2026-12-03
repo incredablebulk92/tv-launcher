@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV Launcher Test</title>
+<style>
+  html, body { margin: 0; background: #101418; color: #e8edf2; font-family: "SamsungOne", Arial, Helvetica, sans-serif; }
+  body { padding: 26px 44px; font-size: 21px; height: 100vh; box-sizing: border-box; overflow: hidden; }
+  h1 { font-size: 32px; margin: 0 0 4px; }
+  h2 { font-size: 23px; margin: 18px 0 8px; color: #8fb8ff; }
+  .sub { color: #9aa7b4; font-size: 17px; margin-bottom: 4px; }
+  .cols { display: flex; height: calc(100vh - 110px); }
+  .left { width: 1120px; margin-right: 30px; overflow: hidden; position: relative; }
+  .left-inner { position: relative; }
+  .right { width: 650px; display: flex; flex-direction: column; }
+  .label { display: inline-block; width: 240px; color: #cfd8e1; padding-top: 12px; vertical-align: top; }
+  .btn { display: inline-block; padding: 9px 15px; margin: 0 8px 8px 0; background: #1f2a36; border: 3px solid #2e3d4d;
+         border-radius: 10px; font-size: 19px; color: #e8edf2; vertical-align: top; cursor: pointer; }
+  .btn small { display: block; color: #9aa7b4; font-size: 14px; }
+  .btn.focus { border-color: #ffd24d; background: #2d3c4d; }
+  #applist .btn { width: 236px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  table { border-collapse: collapse; font-size: 16px; margin-bottom: 10px; }
+  td { padding: 2px 10px 2px 0; vertical-align: top; }
+  td:first-child { color: #9aa7b4; white-space: nowrap; }
+  #log { flex: 1; background: #0a0d10; border: 2px solid #2e3d4d; border-radius: 10px; padding: 8px 10px;
+         font-family: "Courier New", monospace; font-size: 15px; overflow: hidden; white-space: pre-wrap; word-break: break-all; }
+  .ok { color: #7ee787; } .err { color: #ff7b72; } .info { color: #9aa7b4; }
+  #toast { position: fixed; left: 50%; bottom: 40px; margin-left: -220px; width: 440px; text-align: center; background: #ffd24d;
+           color: #111; padding: 12px 0; border-radius: 10px; font-size: 22px; display: none; }
+</style>
+</head>
+<body>
+<h1>TV Launcher – test module</h1>
+<div class="sub">Arrows to move, OK to run a test. Double-tap Back to leave. Results appear in the log on the right (newest at the top) and are kept if you leave and come back.</div>
+
+<div class="cols">
+  <div class="left"><div class="left-inner" id="leftInner">
+
+    <h2>1. HDMI switching (should change the TV's input)</h2>
+    <div class="sub">If a test works the TV will switch away. Press Home, reopen TizenBrew and check the log.</div>
+    <div><span class="label">PlayStation 5 (HDMI 2)</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI2" data-port="8002">Service :8002</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI2" data-port="8001">Service :8001</span>
+      <span class="btn" data-action="bkey" data-key="KEY_HDMI2">Browser :8001</span></div>
+    <div><span class="label">PC (HDMI 3)</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI3" data-port="8002">Service :8002</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI3" data-port="8001">Service :8001</span>
+      <span class="btn" data-action="bkey" data-key="KEY_HDMI3">Browser :8001</span></div>
+    <div><span class="label">Fire TV Stick (HDMI 4)</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI4" data-port="8002">Service :8002</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI4" data-port="8001">Service :8001</span>
+      <span class="btn" data-action="bkey" data-key="KEY_HDMI4">Browser :8001</span></div>
+    <div><span class="label">Fallbacks</span>
+      <span class="btn" data-action="key" data-key="KEY_HDMI" data-port="8002">KEY_HDMI (cycle)</span>
+      <span class="btn" data-action="key" data-key="KEY_SOURCE" data-port="8002">KEY_SOURCE (menu)</span></div>
+
+    <h2>2. Launching apps</h2>
+    <div><span class="label">Netflix</span>
+      <span class="btn" data-action="tlaunch" data-app="netflix">Tizen API</span>
+      <span class="btn" data-action="rlaunch" data-app="netflix">REST :8001</span>
+      <span class="btn" data-action="wlaunch" data-app="netflix">Socket :8002</span></div>
+    <div><span class="label">Prime Video</span>
+      <span class="btn" data-action="tlaunch" data-app="prime">Tizen API</span>
+      <span class="btn" data-action="rlaunch" data-app="prime">REST :8001</span>
+      <span class="btn" data-action="wlaunch" data-app="prime">Socket :8002</span></div>
+    <div><span class="label">Installed apps</span>
+      <span class="btn" data-action="apps" data-port="8002">Get app list (:8002)</span>
+      <span class="btn" data-action="apps" data-port="8001">Get app list (:8001)</span>
+      <span class="btn" data-action="tapps">Get app list (Tizen API)</span></div>
+    <div id="applist"></div>
+
+    <h2>3. Leaving and pairing</h2>
+    <div>
+      <span class="btn" data-action="leave" data-mode="hide">Hide TizenBrew</span>
+      <span class="btn" data-action="leave" data-mode="exit">Exit TizenBrew</span>
+      <span class="btn" data-action="info">Refresh TV info</span>
+      <span class="btn" data-action="svclog">Show service log</span>
+      <span class="btn" data-action="forget">Forget pairing</span>
+      <span class="btn" data-action="clear">Clear log</span>
+    </div>
+  </div></div>
+
+  <div class="right">
+    <table id="diag"></table>
+    <div id="log"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SERVICE = 'http://127.0.0.1:8095';
+  var CLIENT_NAME = 'TV Launcher';
+  // Commonly reported Tizen app IDs; the installed-app list shows the real ones.
+  var APPS = {
+    netflix: { name: 'Netflix', ids: ['3201907018807', '11101200001'] },
+    prime: { name: 'Prime Video', ids: ['3201910019365', 'org.tizen.ignition'] }
+  };
+  var KEYNAMES = { 37: 'Left', 38: 'Up', 39: 'Right', 40: 'Down', 13: 'Enter', 10009: 'Back', 10182: 'Exit',
+    403: 'Red', 404: 'Green', 405: 'Yellow', 406: 'Blue', 10252: 'PlayPause', 415: 'Play', 19: 'Pause',
+    413: 'Stop', 412: 'Rewind', 417: 'FastForward' };
+
+  /* ---------- storage + log ---------- */
+
+  function store(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ }
+  }
+  function load(key, def) {
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+  }
+
+  var logLines = load('tvl_log', []);
+  var logEl = document.getElementById('log');
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function renderLog() {
+    var html = '';
+    for (var i = 0; i < logLines.length; i++) {
+      html += '<div class="' + logLines[i].c + '">' + esc(logLines[i].t) + '</div>';
+    }
+    logEl.innerHTML = html;
+  }
+  function log(msg, cls) {
+    var d = new Date();
+    var t = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+    logLines.unshift({ t: t + ' ' + msg, c: cls || '' });
+    if (logLines.length > 120) logLines.length = 120;
+    store('tvl_log', logLines);
+    renderLog();
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.style.display = 'none'; }, 1500);
+  }
+
+  /* ---------- diagnostics table ---------- */
+
+  var diag = {};
+  var DIAG_ORDER = ['Loaded', 'Tizen API', 'Exit key', 'Browser', 'Service', 'Model', 'TV OS', 'Token auth', 'Paired', 'Video sources', 'Recent loads'];
+  function setDiag(k, v) {
+    diag[k] = v;
+    var html = '';
+    for (var i = 0; i < DIAG_ORDER.length; i++) {
+      var key = DIAG_ORDER[i];
+      if (diag[key] !== undefined) html += '<tr><td>' + esc(key) + '</td><td>' + esc(diag[key]) + '</td></tr>';
+    }
+    document.getElementById('diag').innerHTML = html;
+  }
+
+  function hasTizen() { return typeof tizen !== 'undefined' && tizen && tizen.application; }
+
+  /* ---------- service calls ---------- */
+
+  function svc(path, cb, timeoutMs) {
+    var x = new XMLHttpRequest();
+    x.open('GET', SERVICE + path, true);
+    x.timeout = timeoutMs || 40000;
+    x.onload = function () {
+      var d;
+      try { d = JSON.parse(x.responseText); } catch (e) { return cb(new Error('Bad reply from service'), null); }
+      cb(d.ok ? null : new Error(d.error || 'failed'), d.result);
+    };
+    x.onerror = function () { cb(new Error('Service not reachable on :8095'), null); };
+    x.ontimeout = function () { cb(new Error('Service request timed out'), null); };
+    x.send();
+  }
+
+  function eventsText(res) {
+    return res && res.events && res.events.length ? ' [TV events: ' + res.events.join(', ') + ']' : '';
+  }
+
+  /* ---------- HDMI tests ---------- */
+
+  function serviceKey(key, port) {
+    log('Sending ' + key + ' via service :' + port + ' (accept any pairing prompt on the TV)…', 'info');
+    svc('/key?k=' + key + '&port=' + port, function (err, res) {
+      if (err) log(key + ' :' + port + ' FAILED – ' + err.message + eventsText(res), 'err');
+      else log(key + ' :' + port + ' sent OK – did the input change?' + eventsText(res), 'ok');
+    });
+  }
+
+  function browserKey(key) {
+    var url = 'ws://127.0.0.1:8001/api/v2/channels/samsung.remote.control?name=' + encodeURIComponent(btoa(CLIENT_NAME));
+    var ws;
+    log('Sending ' + key + ' via browser WebSocket :8001…', 'info');
+    try { ws = new WebSocket(url); } catch (e) { return log('Browser WS could not open – ' + e.message, 'err'); }
+    var finished = false;
+    var timer = setTimeout(function () { finish('timed out', 'err'); }, 30000);
+    function finish(msg, cls) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch (e) { /* ignore */ }
+      log('Browser WS ' + key + ': ' + msg, cls);
+    }
+    ws.onmessage = function (ev) {
+      var o = {};
+      try { o = JSON.parse(ev.data); } catch (e) { /* ignore */ }
+      var name = o.event || 'message';
+      if (name === 'ms.channel.connect') {
+        ws.send(JSON.stringify({ method: 'ms.remote.control',
+          params: { Cmd: 'Click', DataOfCmd: key, Option: 'false', TypeOfRemote: 'SendRemoteKey' } }));
+        setTimeout(function () { finish('sent OK – did the input change?', 'ok'); }, 600);
+      } else if (name === 'ms.channel.unauthorized' || name === 'ms.channel.timeOut') {
+        finish('refused (' + name + ')', 'err');
+      }
+    };
+    ws.onerror = function () { finish('connection error', 'err'); };
+  }
+
+  /* ---------- app launch tests ---------- */
+
+  function tizenLaunch(ids, label, cb) {
+    if (!hasTizen()) { log(label + ': Tizen API not available on this page', 'err'); if (cb) cb(false); return; }
+    var i = 0;
+    (function next() {
+      if (i >= ids.length) { log(label + ': Tizen API launch failed for every ID', 'err'); if (cb) cb(false); return; }
+      var id = ids[i++];
+      try {
+        tizen.application.launch(id,
+          function () { log(label + ': launched via Tizen API (' + id + ')', 'ok'); if (cb) cb(true); },
+          function (e) { log(label + ': Tizen API ' + id + ' failed – ' + e.name + ' ' + e.message, 'err'); next(); });
+      } catch (e) {
+        log(label + ': Tizen API ' + id + ' threw – ' + e.message, 'err');
+        next();
+      }
+    })();
+  }
+
+  function serviceLaunch(kind, ids, label, cb) {
+    var i = 0;
+    (function next() {
+      if (i >= ids.length) { if (cb) cb(false); return; }
+      var id = ids[i++];
+      var path = kind === 'rest' ? '/launch-rest?id=' + encodeURIComponent(id)
+                                 : '/launch-ws?port=8002&id=' + encodeURIComponent(id);
+      log(label + ': trying ' + (kind === 'rest' ? 'REST :8001' : 'socket :8002') + ' with ' + id + '…', 'info');
+      svc(path, function (err, res) {
+        if (err) { log(label + ' ' + id + ' failed – ' + err.message + eventsText(res), 'err'); next(); }
+        else { log(label + ' ' + id + ' OK – ' + JSON.stringify(res && (res.body || res.extra) || res).substr(0, 160), 'ok'); if (cb) cb(true); }
+      });
+    })();
+  }
+
+  function launchFromList(id, name) {
+    tizenLaunch([id], name, function (ok) {
+      if (!ok) serviceLaunch('rest', [id], name, function (ok2) { if (!ok2) serviceLaunch('ws', [id], name); });
+    });
+  }
+
+  function renderApps(list, source) {
+    list.sort(function (a, b) { return String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1; });
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      html += '<span class="btn" data-action="launchid" data-id="' + esc(list[i].appId) + '" data-name="' + esc(list[i].name) +
+        '">' + esc(list[i].name) + '<small>' + esc(list[i].appId) + '</small></span>';
+    }
+    document.getElementById('applist').innerHTML = html;
+    log('Found ' + list.length + ' apps via ' + source + ' – they are listed under "Installed apps" with their IDs', 'ok');
+  }
+
+  function loadApps(port) {
+    log('Requesting installed app list via :' + port + '…', 'info');
+    svc('/apps?port=' + port, function (err, res) {
+      if (err) return log('App list :' + port + ' failed – ' + err.message + eventsText(res), 'err');
+      renderApps(res.extra || [], 'socket :' + port);
+    });
+  }
+
+  function loadAppsTizen() {
+    if (!hasTizen()) return log('Tizen API not available', 'err');
+    try {
+      tizen.application.getAppsInfo(function (infos) {
+        var list = [];
+        for (var i = 0; i < infos.length; i++) if (infos[i].show !== false) list.push({ appId: infos[i].id, name: infos[i].name });
+        renderApps(list, 'Tizen API');
+      }, function (e) { log('Tizen getAppsInfo failed – ' + e.name + ' ' + e.message, 'err'); });
+    } catch (e) { log('Tizen getAppsInfo threw – ' + e.message, 'err'); }
+  }
+
+  /* ---------- leaving ---------- */
+
+  function leave(mode) {
+    if (!hasTizen()) return log('Cannot ' + mode + ': Tizen API not available', 'err');
+    log('Leaving TizenBrew with ' + mode + '()', 'info');
+    try {
+      var app = tizen.application.getCurrentApplication();
+      if (mode === 'exit') app.exit(); else app.hide();
+    } catch (e) { log(mode + '() failed – ' + e.message, 'err'); }
+  }
+
+  /* ---------- info ---------- */
+
+  function refreshInfo() {
+    svc('/info', function (err, res) {
+      if (err) { setDiag('Model', 'unknown'); return log('TV info failed – ' + err.message, 'err'); }
+      var d = (res && res.body && res.body.device) || {};
+      setDiag('Model', (d.modelName || '?') + (d.firmwareVersion ? ' / fw ' + d.firmwareVersion : ''));
+      setDiag('TV OS', d.OS || '?');
+      setDiag('Token auth', d.TokenAuthSupport === undefined ? '?' : String(d.TokenAuthSupport));
+      log('TV info: ' + JSON.stringify(d).substr(0, 300), 'info');
+    }, 10000);
+  }
+
+  function pingService(triesLeft) {
+    svc('/ping', function (err, res) {
+      if (err) {
+        if (triesLeft > 0) return setTimeout(function () { pingService(triesLeft - 1); }, 1000);
+        setDiag('Service', 'NOT RUNNING');
+        return log('Service did not respond – check TizenBrew for a crashed-service message', 'err');
+      }
+      setDiag('Service', 'running (node ' + res.node + ')');
+      setDiag('Paired', res.hasToken ? 'yes (token saved)' : 'not yet');
+      refreshInfo();
+    }, 3000);
+  }
+
+  /* ---------- focus + keys ---------- */
+
+  var current = null;
+  function buttons() { return Array.prototype.slice.call(document.querySelectorAll('.btn')); }
+
+  function scrollIntoLeft(el) {
+    var col = document.querySelector('.left');
+    var inner = document.getElementById('leftInner');
+    var top = el.offsetTop, bottom = top + el.offsetHeight;
+    var shift = -(parseInt(inner.style.top, 10) || 0);
+    if (bottom - shift > col.clientHeight - 10) shift = bottom - col.clientHeight + 10;
+    if (top - shift < 0) shift = Math.max(0, top - 60);
+    inner.style.top = (-shift) + 'px';
+  }
+
+  function setFocus(el) {
+    if (!el) return;
+    if (current) current.className = current.className.replace(/\s*\bfocus\b/g, '');
+    current = el;
+    el.className += ' focus';
+    scrollIntoLeft(el);
+  }
+
+  function move(dir) {
+    var els = buttons();
+    if (!current || els.indexOf(current) === -1) return setFocus(els[0]);
+    var r = current.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var best = null, bestScore = Infinity;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el === current) continue;
+      var b = el.getBoundingClientRect();
+      var dx = (b.left + b.width / 2) - cx, dy = (b.top + b.height / 2) - cy;
+      var horiz = dir === 'left' || dir === 'right';
+      var ok = dir === 'left' ? dx < -5 : dir === 'right' ? dx > 5 : dir === 'up' ? dy < -5 : dy > 5;
+      if (!ok) continue;
+      if (horiz && Math.abs(dy) > r.height) continue; // stay on the same row for left/right
+      var score = horiz ? Math.abs(dx) + Math.abs(dy) * 3 : Math.abs(dy) + Math.abs(dx) * 0.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) setFocus(best);
+  }
+
+  function activate(el) {
+    var a = el.getAttribute('data-action');
+    var key = el.getAttribute('data-key');
+    var port = el.getAttribute('data-port');
+    var app = APPS[el.getAttribute('data-app')];
+    switch (a) {
+      case 'key': return serviceKey(key, port);
+      case 'bkey': return browserKey(key);
+      case 'tlaunch': return tizenLaunch(app.ids, app.name);
+      case 'rlaunch': return serviceLaunch('rest', app.ids, app.name);
+      case 'wlaunch': return serviceLaunch('ws', app.ids, app.name);
+      case 'apps': return loadApps(port);
+      case 'tapps': return loadAppsTizen();
+      case 'launchid': return launchFromList(el.getAttribute('data-id'), el.getAttribute('data-name'));
+      case 'leave': return leave(el.getAttribute('data-mode'));
+      case 'info': return refreshInfo();
+      case 'svclog':
+        return svc('/log', function (err, lines) {
+          if (err) return log('Service log unavailable – ' + err.message, 'err');
+          var tail = (lines || []).slice(-12);
+          for (var i = 0; i < tail.length; i++) log('svc: ' + tail[i], 'info');
+        });
+      case 'forget':
+        return svc('/forget-token', function (err) {
+          log(err ? 'Forget failed – ' + err.message : 'Pairing token removed', err ? 'err' : 'ok');
+          setDiag('Paired', 'not yet');
+        });
+      case 'clear':
+        logLines = []; store('tvl_log', logLines); renderLog(); return;
+    }
+  }
+
+  var lastBack = 0;
+  document.addEventListener('keydown', function (e) {
+    var c = e.keyCode;
+    if (c < 37 || c > 40) log('Key: ' + (KEYNAMES[c] || 'code') + ' (' + c + ')', 'info');
+    switch (c) {
+      case 37: move('left'); break;
+      case 38: move('up'); break;
+      case 39: move('right'); break;
+      case 40: move('down'); break;
+      case 13: if (current) activate(current); break;
+      case 10009:
+        var now = Date.now();
+        if (now - lastBack < 600) { lastBack = 0; log('Double Back detected', 'ok'); leave('hide'); }
+        else { lastBack = now; toast('Press Back again to leave'); }
+        break;
+      case 10182:
+        log('Exit key received (long-press Back)', 'ok');
+        leave('hide');
+        break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    while (el && el !== document && !(el.className && /\bbtn\b/.test(el.className))) el = el.parentNode;
+    if (el && el !== document) { setFocus(el); activate(el); }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    log(document.hidden ? 'Page hidden (left TizenBrew)' : 'Page visible again', 'info');
+  });
+
+  /* ---------- start-up ---------- */
+
+  var loads = load('tvl_loads', []);
+  loads.unshift(new Date().toLocaleString('en-GB'));
+  if (loads.length > 6) loads.length = 6;
+  store('tvl_loads', loads);
+  setDiag('Loaded', loads[0]);
+  setDiag('Recent loads', loads.slice(1).join(' | ') || 'first load');
+
+  renderLog();
+  log('Test page loaded', 'info');
+
+  setDiag('Tizen API', hasTizen() ? 'available' : 'NOT available');
+  var ua = navigator.userAgent.match(/Chrome\/(\d+)/);
+  setDiag('Browser', ua ? 'Chromium ' + ua[1] : navigator.userAgent.substr(0, 60));
+
+  if (hasTizen() && tizen.tvinputdevice) {
+    try { tizen.tvinputdevice.registerKey('Exit'); setDiag('Exit key', 'registered'); }
+    catch (e) { setDiag('Exit key', 'not registerable (' + e.name + ')'); }
+  } else {
+    setDiag('Exit key', 'n/a');
+  }
+
+  if (hasTizen() && tizen.systeminfo) {
+    try {
+      tizen.systeminfo.getPropertyValue('VIDEOSOURCE', function (vs) {
+        var list = [];
+        var c = vs.connected || [];
+        for (var i = 0; i < c.length; i++) list.push(c[i].type + ' ' + c[i].number);
+        setDiag('Video sources', list.join(', ') || 'none reported');
+      }, function (e) { setDiag('Video sources', 'unavailable (' + e.name + ')'); });
+    } catch (e) { setDiag('Video sources', 'unavailable (' + e.message + ')'); }
+  }
+
+  setDiag('Service', 'starting…');
+  pingService(8);
+  setFocus(buttons()[0]);
+})();
+</script>
+</body>
+</html>

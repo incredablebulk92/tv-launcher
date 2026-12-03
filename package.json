@@ -1,0 +1,11 @@
+{
+  "name": "tv-launcher-test",
+  "version": "0.1.0",
+  "description": "Test module for a custom TizenBrew home-screen launcher: HDMI switching, app launching, remote keys.",
+  "packageType": "app",
+  "appName": "TV Launcher Test",
+  "appPath": "app/index.html",
+  "serviceFile": "service/service.js",
+  "keys": ["ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue", "MediaPlayPause"],
+  "license": "MIT"
+}
